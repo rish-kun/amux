@@ -1,0 +1,85 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentHarness {
+    pub id: String,
+    pub display_name: String,
+    pub binary_name: String,
+    pub acp_args: Vec<String>,
+    pub config_path: Option<String>,
+    pub config_format: Option<String>,
+    pub version_args: Vec<String>,
+    pub supports_acp: bool,
+    pub mcp_config_key: Option<String>,
+}
+
+pub fn known_agents() -> Vec<AgentHarness> {
+    vec![
+        AgentHarness {
+            id: "claude-code".into(),
+            display_name: "Claude Code".into(),
+            binary_name: "claude".into(),
+            acp_args: vec!["mcp".into(), "serve".into()],
+            config_path: Some("~/.claude/settings.json".into()),
+            config_format: Some("json".into()),
+            version_args: vec!["--version".into()],
+            supports_acp: false,
+            mcp_config_key: Some("mcpServers".into()),
+        },
+        AgentHarness {
+            id: "opencode".into(),
+            display_name: "OpenCode".into(),
+            binary_name: "opencode".into(),
+            acp_args: vec!["acp".into()],
+            config_path: Some("~/.config/opencode/opencode.json".into()),
+            config_format: Some("json".into()),
+            version_args: vec!["--version".into()],
+            supports_acp: true,
+            mcp_config_key: Some("mcp".into()),
+        },
+        AgentHarness {
+            id: "codex-cli".into(),
+            display_name: "Codex CLI".into(),
+            binary_name: "codex".into(),
+            acp_args: vec!["mcp-server".into()],
+            config_path: Some("~/.codex/config.toml".into()),
+            config_format: Some("toml".into()),
+            version_args: vec!["--version".into()],
+            supports_acp: false,
+            mcp_config_key: Some("mcp_servers".into()),
+        },
+        AgentHarness {
+            id: "copilot-cli".into(),
+            display_name: "GitHub Copilot CLI".into(),
+            binary_name: "copilot".into(),
+            acp_args: vec!["--acp".into()],
+            config_path: None,
+            config_format: None,
+            version_args: vec!["--version".into()],
+            supports_acp: true,
+            mcp_config_key: None,
+        },
+        AgentHarness {
+            id: "gemini-cli".into(),
+            display_name: "Gemini CLI".into(),
+            binary_name: "gemini".into(),
+            acp_args: vec![],
+            config_path: Some("~/.gemini/settings.json".into()),
+            config_format: Some("json".into()),
+            version_args: vec!["--version".into()],
+            supports_acp: false,
+            mcp_config_key: None,
+        },
+        AgentHarness {
+            id: "goose".into(),
+            display_name: "Goose".into(),
+            binary_name: "goose".into(),
+            acp_args: vec!["acp".into()],
+            config_path: Some("~/.config/goose/config.yaml".into()),
+            config_format: Some("yaml".into()),
+            version_args: vec!["--version".into()],
+            supports_acp: true,
+            mcp_config_key: Some("extensions".into()),
+        },
+    ]
+}

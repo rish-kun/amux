@@ -128,6 +128,108 @@
   --sidebar-ring: oklch(0.439 0 0);
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Glass theme — translucent, frosted-glass appearance over dark base
+   Uses .glass class on <html> alongside .dark for dark-based transparency.
+   Falls back gracefully when backdrop-filter is unsupported.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.glass {
+  --background: oklch(0.12 0.01 260 / 0.65);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.16 0.01 260 / 0.45);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.14 0.01 260 / 0.75);
+  --popover-foreground: oklch(0.95 0 0);
+  --primary: oklch(0.7 0.15 250);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.25 0.02 260 / 0.5);
+  --secondary-foreground: oklch(0.92 0 0);
+  --muted: oklch(0.22 0.01 260 / 0.4);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.28 0.02 260 / 0.5);
+  --accent-foreground: oklch(0.95 0 0);
+  --border: oklch(0.4 0.02 260 / 0.25);
+  --input: oklch(0.22 0.01 260 / 0.5);
+  --ring: oklch(0.7 0.15 250 / 0.5);
+  --sidebar: oklch(0.1 0.01 260 / 0.55);
+  --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary: oklch(0.7 0.15 250);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.28 0.02 260 / 0.45);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(0.4 0.02 260 / 0.2);
+  --sidebar-ring: oklch(0.7 0.15 250 / 0.4);
+}
+
+/* Glass background utility — applied to containers that need frosted glass */
+.glass body,
+.glass #root {
+  background: transparent;
+}
+
+.glass .glass-panel {
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  border: 1px solid oklch(0.5 0.02 260 / 0.15);
+}
+
+.glass .glass-panel-subtle {
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  border: 1px solid oklch(0.5 0.02 260 / 0.1);
+}
+
+/* Glass sidebar */
+.glass .bg-sidebar {
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  background: oklch(0.1 0.01 260 / 0.55);
+  border-right: 1px solid oklch(0.5 0.02 260 / 0.12);
+}
+
+/* Glass cards */
+.glass [data-slot="card"] {
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  background: oklch(0.16 0.01 260 / 0.45);
+  border: 1px solid oklch(0.5 0.02 260 / 0.15);
+  box-shadow: 0 4px 30px oklch(0 0 0 / 0.1);
+}
+
+/* Glass input fields */
+.glass input,
+.glass textarea {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: oklch(0.18 0.01 260 / 0.4);
+  border-color: oklch(0.5 0.02 260 / 0.2);
+}
+
+/* Glass popover/dropdown */
+.glass [data-radix-popper-content-wrapper] [role="menu"],
+.glass [data-radix-popper-content-wrapper] [role="listbox"] {
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  background: oklch(0.14 0.01 260 / 0.8);
+  border: 1px solid oklch(0.5 0.02 260 / 0.2);
+}
+
+/* Glass badge shimmer accent */
+.glass .badge-glow {
+  box-shadow: 0 0 8px oklch(0.7 0.15 250 / 0.3);
+}
+
+/* Graceful fallback: if backdrop-filter is not supported, use more opaque backgrounds */
+@supports not (backdrop-filter: blur(1px)) {
+  .glass {
+    --background: oklch(0.12 0.01 260 / 0.92);
+    --card: oklch(0.16 0.01 260 / 0.88);
+    --popover: oklch(0.14 0.01 260 / 0.95);
+    --sidebar: oklch(0.1 0.01 260 / 0.9);
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -135,6 +237,83 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Accessibility
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* Visible focus rings for keyboard navigation (visible on :focus-visible only) */
+*:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Remove outline when using mouse */
+*:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Skip to main content link — visually hidden until focused */
+.skip-to-content {
+  position: absolute;
+  top: -100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 0.5rem 1rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: top 0.15s ease;
+}
+
+.skip-to-content:focus {
+  top: 0.5rem;
+}
+
+/* Reduced motion: disable all transitions and animations when preferred */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* High contrast mode adjustments */
+@media (prefers-contrast: high) {
+  :root {
+    --border: oklch(0.5 0 0);
+    --ring: oklch(0.3 0 0);
+    --muted-foreground: oklch(0.35 0 0);
+  }
+  .dark {
+    --border: oklch(0.6 0 0);
+    --ring: oklch(0.8 0 0);
+    --muted-foreground: oklch(0.78 0 0);
+  }
+}
+
+/* Screen reader only utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
 
 html,
