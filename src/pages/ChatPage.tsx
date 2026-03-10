@@ -5,61 +5,8 @@ import { useAgentConfigStore } from "../stores/agentConfigStore";
 import { MessageList } from "../components/chat/MessageList";
 import { ChatInput } from "../components/chat/ChatInput";
 
-export function ChatPage() {
-  const activeProject = useProjectStore((s) => s.activeProject);
-  const { activeSession, createSession } = useSessionStore();
-  const { addUserMessage, addAgentMessage, isAgentTyping, setAgentTyping } =
-    useMessageStore();
-  const {
-    selectedHarness,
-    selectedModel,
-    selectedMode,
-    setHarness,
-    setModel,
-    setMode,
-  } = useAgentConfigStore();
-
-  const handleSend = async (content: string) => {
-    if (!activeProject) return;
-
-    // Create session on first message if none active
-    let session = activeSession;
-    if (!session) {
-      session = await createSession(activeProject.id, selectedHarness);
-    }
-
-    // Add user message
-    await addUserMessage(session.id, content, selectedHarness);
-
-    // Mock agent response with rich content (will be replaced by ACP in Phase 4)
-    setAgentTyping(true);
-    setTimeout(async () => {
-      const mockResponse = generateMockResponse(content);
-      await addAgentMessage(
-        session!.id,
-        mockResponse,
-        selectedHarness,
-        selectedModel
-      );
-      setAgentTyping(false);
-    }, 800 + Math.random() * 1200);
-  };
-
-  return (
-    <div className="flex h-full flex-col">
-      <MessageList />
-      <ChatInput
-        onSend={handleSend}
-        disabled={isAgentTyping}
-        harness={selectedHarness}
-        model={selectedModel}
-        mode={selectedMode}
-        onHarnessChange={setHarness}
-        onModelChange={setModel}
-        onModeChange={setMode}
-      />
-    </div>
-  );
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function generateMockResponse(userMessage: string): string {
@@ -124,4 +71,166 @@ The key change is adding the \`async\` keyword and using \`State<'_, AppState>\`
   ];
 
   return responses[Math.floor(Math.random() * responses.length)];
+}
+
+export function ChatPage() {
+  const activeProject = useProjectStore((s) => s.activeProject);
+  const { activeSession, createSession } = useSessionStore();
+  const {
+    addUserMessage,
+    addAgentMessage,
+    addActionLog,
+    updateActionLog,
+    addChecklist,
+    updateChecklistItem,
+    isAgentTyping,
+    setAgentTyping,
+    setAgentState,
+    startStreaming,
+    stopStreaming,
+    streamingSessionId,
+    currentSessionId,
+  } = useMessageStore();
+  const {
+    selectedHarness,
+    selectedModel,
+    selectedMode,
+    setHarness,
+    setModel,
+    setMode,
+  } = useAgentConfigStore();
+
+  const isInputDisabled = isAgentTyping && streamingSessionId === currentSessionId;
+
+  const simulateAgentResponse = async (
+    sessionId: string,
+    userMessage: string,
+    harness: string,
+    model: string
+  ) => {
+    startStreaming(sessionId);
+
+    await delay(800);
+
+    const checklistMsg = await addChecklist(
+      sessionId,
+      {
+        title: "Analyzing codebase",
+        items: [
+          { id: "1", text: "Explore project structure", completed: false },
+          { id: "2", text: "Find relevant files", completed: false },
+          { id: "3", text: "Read file contents", completed: false },
+          { id: "4", text: "Generate response", completed: false },
+        ],
+      },
+      harness
+    );
+
+    setAgentState("exploring", sessionId);
+
+    const actions = [
+      {
+        actionType: "shell" as const,
+        command: "ls -la",
+        output:
+          "total 48\ndrwxr-xr-x  12 user  staff   384 Mar 10 12:00 .\n-rw-r--r--   1 user  staff  1234 Mar 10 12:00 package.json",
+      },
+      {
+        actionType: "search" as const,
+        command: "Find **/*.ts",
+        output: "src/main.ts\nsrc/App.ts\nsrc/types.ts",
+      },
+      {
+        actionType: "read" as const,
+        command: "Read package.json",
+        output: '{\n  "name": "cloudcode",\n  "version": "0.1.0"\n}',
+      },
+    ];
+
+    for (let i = 0; i < actions.length; i++) {
+      if (useMessageStore.getState().streamingSessionId !== sessionId) {
+        setAgentTyping(false, sessionId);
+        setAgentState("idle", sessionId);
+        stopStreaming();
+        return;
+      }
+
+      await delay(600);
+      const action = actions[i];
+
+      const msg = await addActionLog(
+        sessionId,
+        {
+          actionType: action.actionType,
+          command: action.command,
+          status: "running",
+          timestamp: new Date().toISOString(),
+        },
+        harness
+      );
+
+      await delay(400);
+      await updateActionLog(msg.id, {
+        output: action.output,
+        status: "completed",
+        duration: Math.floor(Math.random() * 500) + 100,
+      });
+
+      await updateChecklistItem(checklistMsg.id, String(i + 1), true);
+    }
+
+    if (useMessageStore.getState().streamingSessionId !== sessionId) {
+      setAgentTyping(false, sessionId);
+      setAgentState("idle", sessionId);
+      stopStreaming();
+      return;
+    }
+
+    setAgentState("working", sessionId);
+    await delay(500);
+
+    await addAgentMessage(
+      sessionId,
+      generateMockResponse(userMessage),
+      harness,
+      model
+    );
+
+    await updateChecklistItem(checklistMsg.id, "4", true);
+
+    setAgentTyping(false, sessionId);
+    setAgentState("idle", sessionId);
+    stopStreaming();
+  };
+
+  const handleSend = async (content: string) => {
+    if (!activeProject) return;
+
+    let session = activeSession;
+    if (!session) {
+      session = await createSession(activeProject.id, selectedHarness);
+    }
+
+    if (!session) return;
+
+    await addUserMessage(session.id, content, selectedHarness);
+
+    await simulateAgentResponse(session.id, content, selectedHarness, selectedModel);
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      <MessageList />
+      <ChatInput
+        onSend={handleSend}
+        disabled={isInputDisabled}
+        harness={selectedHarness}
+        model={selectedModel}
+        mode={selectedMode}
+        onHarnessChange={setHarness}
+        onModelChange={setModel}
+        onModeChange={setMode}
+      />
+    </div>
+  );
 }

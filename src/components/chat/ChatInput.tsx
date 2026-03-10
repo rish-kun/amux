@@ -1,7 +1,8 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { SentIcon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { SentIcon, ArrowDown01Icon, Add01Icon } from "@hugeicons/core-free-icons";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { open } from "@tauri-apps/plugin-dialog";
 
 // Hardcoded for now — will be populated dynamically from agent detection in Phase 4
 // iconUrl would be provided by the backend, which queries them from a web url in json format
@@ -18,9 +19,9 @@ const MODELS: Record<string, string[]> = {
   "claude-code": ["claude-sonnet-4-6", "claude-opus-4-6", "claude-haiku-4-5"],
   "codex-cli": ["gpt-4.1", "gpt-4.1-mini", "o3", "o4-mini"],
   "copilot-cli": ["gpt-4.1"],
-  opencode: ["claude-sonnet-4-6", "gpt-4.1"],
-  goose: ["claude-sonnet-4-6", "gpt-4.1"],
-  aider: ["claude-sonnet-4-6", "gpt-4.1", "deepseek-chat"],
+  "opencode": ["claude-sonnet-4-6", "gpt-4.1"],
+  "goose": ["claude-sonnet-4-6", "gpt-4.1"],
+  "aider": ["claude-sonnet-4-6", "gpt-4.1", "deepseek-chat"],
 };
 
 const MODES = ["Build", "Plan"];
@@ -153,6 +154,16 @@ export function ChatInput({
     setInput("");
   };
 
+  const handleAttach = async () => {
+    const selected = await open({
+      multiple: true,
+      title: "Attach files",
+    });
+    if (selected) {
+      // File handling will be implemented when backend is ready
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -180,6 +191,14 @@ export function ChatInput({
         />
         <div className="flex items-center justify-between px-3 pb-2.5">
           <div className="flex items-center gap-1.5">
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              whileHover={{ scale: 1.05 }}
+              onClick={handleAttach}
+              className="flex items-center justify-center rounded-md bg-black/[0.05] px-2 py-0.5 text-[11px] text-text-secondary transition-colors hover:bg-black/[0.09] dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
+            >
+              <HugeiconsIcon icon={Add01Icon} size={12} />
+            </motion.button>
             <InlinePill
               value={harnessObj?.name || harness}
               options={HARNESSES.map((h) => ({ label: h.name, iconUrl: h.iconUrl }))}
@@ -210,9 +229,9 @@ export function ChatInput({
             whileHover={{ scale: 1.05 }}
             onClick={handleSend}
             disabled={!input.trim() || disabled}
-            className="flex-shrink-0 rounded-lg bg-accent p-1.5 text-white transition-colors hover:bg-accent-hover disabled:opacity-40 disabled:hover:bg-accent"
+            className="flex-shrink-0 rounded-lg bg-accent p-2 text-white shadow-sm transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-accent"
           >
-            <HugeiconsIcon icon={SentIcon} size={14} />
+            <HugeiconsIcon icon={SentIcon} size={16} />
           </motion.button>
         </div>
       </motion.div>

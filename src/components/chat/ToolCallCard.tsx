@@ -41,13 +41,20 @@ export function ToolCallCard({ toolCall }: ToolCallCardProps) {
   const [expanded, setExpanded] = useState(false);
   const config = statusConfig[toolCall.status];
 
+  const handleToggle = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("pre") || target.closest("code") || window.getSelection()?.toString()) {
+      return;
+    }
+    setExpanded(!expanded);
+  };
+
   return (
-    <div className="my-2 overflow-hidden rounded-lg border border-black/[0.08] dark:border-white/[0.08]">
-      <motion.button
-        whileTap={{ scale: 0.995 }}
-        onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-2 bg-black/[0.03] px-3 py-2 text-left transition-colors hover:bg-black/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.07]"
-      >
+    <div
+      onClick={handleToggle}
+      className="my-2 cursor-pointer overflow-hidden rounded-lg border border-black/[0.08] transition-colors hover:border-black/[0.15] dark:border-white/[0.08] dark:hover:border-white/[0.15]"
+    >
+      <div className="flex w-full items-center gap-2 bg-black/[0.03] px-3 py-2 text-left transition-colors hover:bg-black/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.07]">
         {expanded ? <HugeiconsIcon icon={ArrowDown01Icon} size={14} /> : <HugeiconsIcon icon={ArrowRight01Icon} size={14} />}
         <HugeiconsIcon icon={Wrench01Icon} size={14} className="text-text-muted" />
         <span className="flex-1 truncate text-xs font-medium text-text-secondary">
@@ -59,7 +66,7 @@ export function ToolCallCard({ toolCall }: ToolCallCardProps) {
           className={`${config.color} ${toolCall.status === "running" ? "animate-spin" : ""}`}
         />
         <span className={`text-xs ${config.color}`}>{config.label}</span>
-      </motion.button>
+      </div>
 
       <AnimatePresence>
         {expanded && (

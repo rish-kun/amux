@@ -16,11 +16,38 @@ export interface Session {
   updated_at: string;
 }
 
+export type MessageRole = "user" | "agent" | "system";
+export type MessageType = "text" | "action_log" | "checklist";
+
+export type ActionLogStatus = "thinking" | "running" | "completed" | "error";
+export type ActionLogType = "shell" | "search" | "read" | "write" | "tool";
+
+export interface ActionLogMetadata {
+  actionType: ActionLogType;
+  command: string;
+  output?: string;
+  status: ActionLogStatus;
+  timestamp: string;
+  duration?: number;
+}
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  completed: boolean;
+}
+
+export interface ChecklistMetadata {
+  title: string;
+  items: ChecklistItem[];
+}
+
 export interface Message {
   id: string;
   session_id: string;
-  role: "user" | "agent" | "system";
+  role: MessageRole;
   content: string;
+  message_type: MessageType;
   agent_harness: string | null;
   model: string | null;
   metadata: string | null;

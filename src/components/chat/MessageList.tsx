@@ -4,14 +4,19 @@ import { MessageBubble } from "./MessageBubble";
 import { TypingIndicator } from "./TypingIndicator";
 
 export function MessageList() {
-  const { messages, isAgentTyping } = useMessageStore();
+  const { messages, isAgentTyping, agentState, currentSessionId, streamingSessionId } = useMessageStore();
   const endRef = useRef<HTMLDivElement>(null);
+
+  const showTypingIndicator = isAgentTyping && 
+  streamingSessionId !== null && 
+  currentSessionId !== null && 
+  streamingSessionId === currentSessionId;
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isAgentTyping]);
+  }, [messages, showTypingIndicator]);
 
-  if (messages.length === 0 && !isAgentTyping) {
+  if (messages.length === 0 && !showTypingIndicator) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <div className="text-center">
@@ -29,10 +34,10 @@ export function MessageList() {
   return (
     <div className="flex-1 overflow-y-auto px-4">
       <div className="mx-auto w-full max-w-3xl py-4">
-        {messages.map((msg) => (
-          <MessageBubble key={msg.id} message={msg} />
+        {messages.map((msg, index) => (
+          <MessageBubble key={msg.id} message={msg} index={index} />
         ))}
-        {isAgentTyping && <TypingIndicator />}
+        {showTypingIndicator && <TypingIndicator state={agentState === "idle" ? undefined : agentState} />}
         <div ref={endRef} />
       </div>
     </div>

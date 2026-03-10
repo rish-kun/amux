@@ -94,5 +94,11 @@ pub fn get_migrations() -> Vec<Migration> {
             );",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 8,
+            description: "add_message_type_column",
+            sql: "ALTER TABLE messages ADD COLUMN message_type TEXT NOT NULL DEFAULT 'text';",
+            kind: MigrationKind::Up,
+        },
     ]
 }

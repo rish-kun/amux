@@ -1,11 +1,16 @@
+import { motion } from "motion/react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
 import type { Message } from "../../lib/types";
+import type { ActionLogMetadata, ChecklistMetadata } from "../../lib/types";
 import { CodeBlock } from "./CodeBlock";
+import { AgentActionLog } from "./AgentActionLog";
+import { TaskChecklist } from "./TaskChecklist";
 
 interface MessageBubbleProps {
   message: Message;
+  index?: number;
 }
 
 const markdownComponents: Components = {
@@ -97,15 +102,47 @@ const markdownComponents: Components = {
   },
 };
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export function MessageBubble({ message, index: _index }: MessageBubbleProps) {
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
+  const messageType = message.message_type ?? "text";
+
+  if (messageType === "action_log") {
+    let metadata: ActionLogMetadata | null = null;
+    try {
+      metadata = message.metadata ? JSON.parse(message.metadata) : null;
+    } catch {
+      return null;
+    }
+    if (!metadata) return null;
+    return (
+      <div className="mb-4">
+        <AgentActionLog metadata={metadata} />
+      </div>
+    );
+  }
+
+  if (messageType === "checklist") {
+    let metadata: ChecklistMetadata | null = null;
+    try {
+      metadata = message.metadata ? JSON.parse(message.metadata) : null;
+    } catch {
+      return null;
+    }
+    if (!metadata) return null;
+    return (
+      <div className="mb-4">
+        <TaskChecklist metadata={metadata} />
+      </div>
+    );
+  }
 
   return (
-    <div
-      className={`mb-4 animate-slide-up ${
-        isUser ? "flex justify-end" : "flex justify-start"
-      }`}
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className={`mb-4 ${isUser ? "flex justify-end" : "flex justify-start"}`}
     >
       <div
         className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm ${
@@ -116,7 +153,6 @@ export function MessageBubble({ message }: MessageBubbleProps) {
               : "bg-surface-secondary text-text-primary"
         }`}
       >
-        {/* Agent badge */}
         {message.role === "agent" && message.agent_harness && (
           <div className="mb-1.5 flex items-center gap-1.5">
             <span className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-medium text-text-muted dark:bg-white/10">
@@ -130,7 +166,6 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           </div>
         )}
 
-        {/* Content */}
         {isUser ? (
           <div className="whitespace-pre-wrap">{message.content}</div>
         ) : (
@@ -144,6 +179,6 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }
