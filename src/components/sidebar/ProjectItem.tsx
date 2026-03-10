@@ -1,5 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Folder01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Folder01Icon, Cancel01Icon, Edit02Icon } from "@hugeicons/core-free-icons";
+import { motion } from "motion/react";
 import type { Project } from "../../lib/types";
 
 interface ProjectItemProps {
@@ -7,6 +8,7 @@ interface ProjectItemProps {
   isActive: boolean;
   onSelect: () => void;
   onRemove: () => void;
+  onNewThread?: () => void;
 }
 
 export function ProjectItem({
@@ -14,9 +16,11 @@ export function ProjectItem({
   isActive,
   onSelect,
   onRemove,
+  onNewThread,
 }: ProjectItemProps) {
   return (
-    <div
+    <motion.div
+      whileTap={{ scale: 0.98 }}
       onClick={onSelect}
       className={`group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 transition-colors ${
         isActive
@@ -29,16 +33,30 @@ export function ProjectItem({
         <div className="truncate text-sm font-medium">{project.name}</div>
         <div className="truncate text-xs text-text-muted">{project.path}</div>
       </div>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onRemove();
-        }}
-        className="flex-shrink-0 rounded p-0.5 opacity-0 transition-opacity hover:bg-black/10 group-hover:opacity-100 dark:hover:bg-white/10"
-        title="Remove project"
-      >
-        <HugeiconsIcon icon={Cancel01Icon} size={12} />
-      </button>
-    </div>
+      <div className="flex flex-shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+        {onNewThread && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onNewThread();
+            }}
+            className="rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+            title="New thread"
+          >
+            <HugeiconsIcon icon={Edit02Icon} size={12} />
+          </button>
+        )}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
+          className="rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+          title="Remove project"
+        >
+          <HugeiconsIcon icon={Cancel01Icon} size={12} />
+        </button>
+      </div>
+    </motion.div>
   );
 }

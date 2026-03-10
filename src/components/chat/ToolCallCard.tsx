@@ -9,6 +9,7 @@ import {
   Clock01Icon,
   CancelCircleIcon,
 } from "@hugeicons/core-free-icons";
+import { motion, AnimatePresence } from "motion/react";
 import type { IconSvgElement } from "@hugeicons/react";
 
 export interface ToolCallData {
@@ -41,10 +42,11 @@ export function ToolCallCard({ toolCall }: ToolCallCardProps) {
   const config = statusConfig[toolCall.status];
 
   return (
-    <div className="my-2 overflow-hidden rounded-lg border border-black/10 dark:border-white/10">
-      <button
+    <div className="my-2 overflow-hidden rounded-lg border border-black/[0.08] dark:border-white/[0.08]">
+      <motion.button
+        whileTap={{ scale: 0.995 }}
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-2 bg-black/5 px-3 py-2 text-left transition-colors hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10"
+        className="flex w-full items-center gap-2 bg-black/[0.03] px-3 py-2 text-left transition-colors hover:bg-black/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.07]"
       >
         {expanded ? <HugeiconsIcon icon={ArrowDown01Icon} size={14} /> : <HugeiconsIcon icon={ArrowRight01Icon} size={14} />}
         <HugeiconsIcon icon={Wrench01Icon} size={14} className="text-text-muted" />
@@ -57,52 +59,59 @@ export function ToolCallCard({ toolCall }: ToolCallCardProps) {
           className={`${config.color} ${toolCall.status === "running" ? "animate-spin" : ""}`}
         />
         <span className={`text-xs ${config.color}`}>{config.label}</span>
-      </button>
+      </motion.button>
 
-      {expanded && (
-        <div className="bg-surface-primary p-3">
-          {/* Arguments */}
-          {toolCall.arguments && (
-            <div className="mb-2">
-              <div className="mb-1 text-xs font-medium text-text-muted">
-                Arguments
-              </div>
-              <pre className="overflow-x-auto rounded bg-black/5 p-2 font-mono text-xs text-text-secondary dark:bg-white/5">
-                {JSON.stringify(toolCall.arguments, null, 2)}
-              </pre>
-            </div>
-          )}
-
-          {/* Locations */}
-          {toolCall.locations && toolCall.locations.length > 0 && (
-            <div className="mb-2">
-              <div className="mb-1 text-xs font-medium text-text-muted">
-                Files
-              </div>
-              {toolCall.locations.map((loc, i) => (
-                <div
-                  key={i}
-                  className="rounded bg-black/5 px-2 py-1 font-mono text-xs text-text-secondary dark:bg-white/5"
-                >
-                  {loc.path}
+      <AnimatePresence>
+        {expanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className="bg-surface-primary p-3">
+              {toolCall.arguments && (
+                <div className="mb-2">
+                  <div className="mb-1 text-xs font-medium text-text-muted">
+                    Arguments
+                  </div>
+                  <pre className="overflow-x-auto rounded bg-black/[0.04] p-2 font-mono text-xs text-text-secondary dark:bg-white/[0.04]">
+                    {JSON.stringify(toolCall.arguments, null, 2)}
+                  </pre>
                 </div>
-              ))}
-            </div>
-          )}
+              )}
 
-          {/* Result */}
-          {toolCall.result && (
-            <div>
-              <div className="mb-1 text-xs font-medium text-text-muted">
-                Result
-              </div>
-              <pre className="overflow-x-auto rounded bg-black/5 p-2 font-mono text-xs text-text-secondary dark:bg-white/5">
-                {toolCall.result}
-              </pre>
+              {toolCall.locations && toolCall.locations.length > 0 && (
+                <div className="mb-2">
+                  <div className="mb-1 text-xs font-medium text-text-muted">
+                    Files
+                  </div>
+                  {toolCall.locations.map((loc, i) => (
+                    <div
+                      key={i}
+                      className="rounded bg-black/[0.04] px-2 py-1 font-mono text-xs text-text-secondary dark:bg-white/[0.04]"
+                    >
+                      {loc.path}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {toolCall.result && (
+                <div>
+                  <div className="mb-1 text-xs font-medium text-text-muted">
+                    Result
+                  </div>
+                  <pre className="overflow-x-auto rounded bg-black/[0.04] p-2 font-mono text-xs text-text-secondary dark:bg-white/[0.04]">
+                    {toolCall.result}
+                  </pre>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

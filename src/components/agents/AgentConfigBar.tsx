@@ -1,5 +1,6 @@
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 
 // Hardcoded for now — will be populated dynamically from agent detection in Phase 4
 const HARNESSES = [
@@ -52,7 +53,7 @@ function Dropdown({
       >
         <span className="text-text-muted">{label}:</span>
         <span className="font-medium">{value}</span>
-        <ChevronDown size={12} />
+        <HugeiconsIcon icon={ArrowDown01Icon} size={12} />
       </button>
 
       {open && (
@@ -103,7 +104,6 @@ export function AgentConfigBar({
           const h = HARNESSES.find((x) => x.name === name);
           if (h) {
             onHarnessChange(h.id);
-            // Reset model to first available for new harness
             const models = MODELS[h.id] || [];
             if (models.length > 0) onModelChange(models[0]);
           }

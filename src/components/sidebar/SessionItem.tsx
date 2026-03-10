@@ -1,5 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Message01Icon, Archive01Icon, Delete01Icon } from "@hugeicons/core-free-icons";
+import { motion } from "motion/react";
 import type { Session } from "../../lib/types";
 
 interface SessionItemProps {
@@ -21,7 +22,11 @@ export function SessionItem({
   const timeAgo = getRelativeTime(session.updated_at);
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, x: -4 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.15 }}
+      whileTap={{ scale: 0.98 }}
       onClick={onSelect}
       className={`group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1 transition-colors ${
         isActive
@@ -60,7 +65,7 @@ export function SessionItem({
           <HugeiconsIcon icon={Delete01Icon} size={11} />
         </button>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

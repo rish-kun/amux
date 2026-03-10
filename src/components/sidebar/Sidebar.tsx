@@ -1,56 +1,64 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowDown01Icon, ArrowRight01Icon, Settings01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowRight01Icon, Settings01Icon, Sun01Icon, Moon02Icon } from "@hugeicons/core-free-icons";
 import { useState, useEffect } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
 import { useNavigate, useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "motion/react";
 import { useProjectStore } from "../../stores/projectStore";
 import { useSessionStore } from "../../stores/sessionStore";
+import { useThemeStore } from "../../stores/themeStore";
 import type { Session } from "../../lib/types";
 import { ProjectItem } from "./ProjectItem";
 import { SessionItem } from "./SessionItem";
 
 interface SidebarProps {
   collapsed: boolean;
-  onToggleCollapse: () => void;
+}
+
+// Consistent palette of muted background colors for project avatars
+const PROJECT_COLORS = [
+  { bg: "bg-indigo-400/80", text: "text-white" },
+  { bg: "bg-violet-400/80", text: "text-white" },
+  { bg: "bg-sky-400/80", text: "text-white" },
+  { bg: "bg-teal-400/80", text: "text-white" },
+  { bg: "bg-emerald-400/80", text: "text-white" },
+  { bg: "bg-amber-400/80", text: "text-white" },
+  { bg: "bg-rose-400/80", text: "text-white" },
+  { bg: "bg-pink-400/80", text: "text-white" },
+];
+
+function getProjectColor(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return PROJECT_COLORS[Math.abs(hash) % PROJECT_COLORS.length];
 }
 
 export function Sidebar({ collapsed }: SidebarProps) {
-  const { projects, activeProject, addProject, removeProject, selectProject } =
+  // Note: onToggleCollapse and handleAddProject are now in AppShell as fixed-position overlay
+  const { projects, activeProject, removeProject, selectProject } =
     useProjectStore();
   const {
     sessions,
     activeSession,
     selectSession,
-    createSession,
     archiveSession,
     deleteSession,
+    createSession,
   } = useSessionStore();
+  const { theme, toggleTheme } = useThemeStore();
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Track which projects are expanded in the tree
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(
     new Set()
   );
 
-  // Auto-expand active project
   useEffect(() => {
     if (activeProject) {
       setExpandedProjects((prev) => new Set([...prev, activeProject.id]));
     }
   }, [activeProject?.id]);
-
-  const handleAddProject = async () => {
-    const selected = await open({
-      directory: true,
-      multiple: false,
-      title: "Select Project Directory",
-    });
-
-    if (selected && typeof selected === "string") {
-      await addProject(selected);
-    }
-  };
 
   const toggleExpand = (projectId: string) => {
     setExpandedProjects((prev) => {
@@ -64,7 +72,6 @@ export function Sidebar({ collapsed }: SidebarProps) {
     });
   };
 
-  // Filter sessions for the active project
   const getSessionsForProject = (projectId: string): Session[] => {
     if (activeProject?.id === projectId) {
       return sessions;
@@ -72,85 +79,77 @@ export function Sidebar({ collapsed }: SidebarProps) {
     return [];
   };
 
-  // Generate a color from project name for the avatar
-  const getProjectColor = (name: string) => {
-    const colors = [
-      "bg-indigo-500", "bg-violet-500", "bg-blue-500", "bg-cyan-500",
-      "bg-emerald-500", "bg-amber-500", "bg-rose-500", "bg-pink-500",
-    ];
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) {
-      hash = name.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return colors[Math.abs(hash) % colors.length];
-  };
-
-  // Collapsed mode: show icon strip
+  // Collapsed mode: icon strip
   if (collapsed) {
     return (
-      <div className="flex h-full flex-col items-center border-r border-black/5 bg-sidebar-bg py-3 backdrop-blur-2xl dark:border-white/5">
-        {/* Add project button */}
-        <button
-          onClick={handleAddProject}
-          className="mb-3 rounded-lg p-2 text-text-muted transition-colors hover:bg-sidebar-hover hover:text-text-primary"
-          title="Add project"
-        >
-          <HugeiconsIcon icon={Add01Icon} size={18} />
-        </button>
+      <div className="flex h-full flex-col items-center border-r border-black/[0.06] bg-sidebar-bg backdrop-blur-2xl dark:border-white/[0.08]">
+        {/* Traffic light clearance */}
+        <div data-tauri-drag-region className="w-full flex-shrink-0" style={{ height: 38 }} />
 
-        {/* Project avatars */}
-        <div className="flex flex-1 flex-col items-center gap-1.5 overflow-y-auto">
+        {/* Project avatars — compact circles */}
+        <div className="mt-1 flex flex-1 flex-col items-center gap-1.5 overflow-y-auto px-1.5">
           {projects.map((project) => {
             const isActive = activeProject?.id === project.id;
+            const color = getProjectColor(project.name);
             return (
-              <button
+              <motion.button
                 key={project.id}
+                whileTap={{ scale: 0.92 }}
+                whileHover={{ scale: 1.05 }}
                 onClick={async () => {
                   await selectProject(project);
                 }}
-                className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white transition-all ${getProjectColor(project.name)} ${
-                  isActive ? "ring-2 ring-accent ring-offset-1 ring-offset-surface-primary" : "opacity-60 hover:opacity-100"
+                className={`flex h-7 w-7 items-center justify-center rounded-md text-[10px] font-semibold transition-opacity ${color.bg} ${color.text} ${
+                  isActive ? "opacity-100 shadow-sm" : "opacity-50 hover:opacity-80"
                 }`}
                 title={project.name}
               >
                 {project.name.charAt(0).toUpperCase()}
-              </button>
+              </motion.button>
             );
           })}
         </div>
 
-        {/* Settings at bottom */}
-        <button
-          onClick={() => navigate(location.pathname === "/settings" ? "/" : "/settings")}
-          className="mt-3 rounded-lg p-2 text-text-muted transition-colors hover:bg-sidebar-hover hover:text-text-primary"
-          title="Settings"
-        >
-          <HugeiconsIcon icon={Settings01Icon} size={18} />
-        </button>
+        {/* Bottom icons */}
+        <div className="mt-2 flex flex-col items-center gap-0.5 pb-3">
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            onClick={toggleTheme}
+            className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-sidebar-hover hover:text-text-primary"
+            title={theme === "light" ? "Dark mode" : "Light mode"}
+          >
+            <HugeiconsIcon icon={theme === "light" ? Moon02Icon : Sun01Icon} size={16} />
+          </motion.button>
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            onClick={() => navigate(location.pathname === "/settings" ? "/" : "/settings")}
+            className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-sidebar-hover hover:text-text-primary"
+            title="Settings"
+          >
+            <HugeiconsIcon icon={Settings01Icon} size={16} />
+          </motion.button>
+        </div>
       </div>
     );
   }
 
+  // Expanded mode
   return (
-    <div className="flex h-full flex-col border-r border-black/5 bg-sidebar-bg backdrop-blur-2xl dark:border-white/5">
+    <div className="flex h-full flex-col border-r border-black/[0.06] bg-sidebar-bg backdrop-blur-2xl dark:border-white/[0.08]">
+      {/* Traffic light clearance */}
+      <div data-tauri-drag-region className="w-full flex-shrink-0" style={{ height: 38 }} />
+
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3">
-        <span className="text-xs font-medium uppercase tracking-wider text-text-muted">
+      <div className="flex items-center justify-between px-4 py-1.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
           Projects
         </span>
-        <button
-          onClick={handleAddProject}
-          className="rounded-md p-1 text-text-muted transition-colors hover:bg-sidebar-hover hover:text-text-primary"
-          title="Add project"
-        >
-          <HugeiconsIcon icon={Add01Icon} size={16} />
-        </button>
       </div>
 
-      {/* Project tree with nested threads */}
+      {/* Project tree */}
       <div className="flex-1 overflow-y-auto px-2 pb-3">
         {projects.length === 0 ? (
-          <div className="px-2 py-8 text-center text-sm text-text-muted">
+          <div className="px-2 py-8 text-center text-[13px] text-text-muted">
             No projects yet
           </div>
         ) : (
@@ -160,12 +159,13 @@ export function Sidebar({ collapsed }: SidebarProps) {
               const isActive = activeProject?.id === project.id;
               const projectSessions = getSessionsForProject(project.id);
               const hasActiveThread = isActive && activeSession != null;
+              const showThreads = isExpanded && isActive;
 
               return (
                 <div key={project.id}>
-                  {/* Project row */}
                   <div className="flex items-center gap-0.5">
-                    <button
+                    <motion.button
+                      whileTap={{ scale: 0.85 }}
                       onClick={() => toggleExpand(project.id)}
                       className="flex-shrink-0 rounded p-0.5 text-text-muted hover:bg-sidebar-hover"
                     >
@@ -174,7 +174,7 @@ export function Sidebar({ collapsed }: SidebarProps) {
                       ) : (
                         <HugeiconsIcon icon={ArrowRight01Icon} size={14} />
                       )}
-                    </button>
+                    </motion.button>
                     <div className="flex-1 min-w-0">
                       <ProjectItem
                         project={project}
@@ -184,35 +184,53 @@ export function Sidebar({ collapsed }: SidebarProps) {
                           if (!isExpanded) toggleExpand(project.id);
                         }}
                         onRemove={() => removeProject(project.id)}
+                        onNewThread={async () => {
+                          await selectProject(project);
+                          await createSession(project.id, "claude-code");
+                        }}
                       />
                     </div>
                   </div>
 
-                  {/* Nested threads */}
-                  {isExpanded && (
-                    <div className="ml-5 mt-0.5 flex flex-col gap-0.5 border-l border-black/5 pl-2 dark:border-white/5">
-                      {isActive && projectSessions.length > 0 ? (
-                        projectSessions.map((session) => (
-                          <SessionItem
-                            key={session.id}
-                            session={session}
-                            isActive={activeSession?.id === session.id}
-                            onSelect={() => selectSession(session)}
-                            onArchive={() => archiveSession(session.id)}
-                            onDelete={() => deleteSession(session.id)}
-                          />
-                        ))
-                      ) : isActive ? (
-                        <div className="px-2 py-1.5 text-xs text-text-muted">
-                          No threads yet
+                  <AnimatePresence>
+                    {showThreads && projectSessions.length > 0 && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2, ease: "easeInOut" }}
+                        className="overflow-hidden"
+                      >
+                        <div className="ml-5 mt-0.5 flex flex-col gap-0.5 border-l border-black/[0.06] pl-2 dark:border-white/[0.08]">
+                          {projectSessions.map((session) => (
+                            <SessionItem
+                              key={session.id}
+                              session={session}
+                              isActive={activeSession?.id === session.id}
+                              onSelect={() => selectSession(session)}
+                              onArchive={() => archiveSession(session.id)}
+                              onDelete={() => deleteSession(session.id)}
+                            />
+                          ))}
                         </div>
-                      ) : (
-                        <div className="px-2 py-1.5 text-xs text-text-muted">
-                          Click to load threads
+                      </motion.div>
+                    )}
+                    {showThreads && projectSessions.length === 0 && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2, ease: "easeInOut" }}
+                        className="overflow-hidden"
+                      >
+                        <div className="ml-5 mt-0.5 border-l border-black/[0.06] pl-2 dark:border-white/[0.08]">
+                          <div className="px-2 py-1.5 text-xs text-text-muted">
+                            No threads yet
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -220,16 +238,26 @@ export function Sidebar({ collapsed }: SidebarProps) {
         )}
       </div>
 
-      {/* Settings pinned to bottom */}
-      <div className="border-t border-black/5 px-3 py-2 dark:border-white/5">
-        <button
+      {/* Bottom bar */}
+      <div className="flex items-center justify-between border-t border-black/[0.06] px-3 py-2 dark:border-white/[0.08]">
+        <motion.button
+          whileTap={{ scale: 0.95 }}
           onClick={() => navigate(location.pathname === "/settings" ? "/" : "/settings")}
           className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-text-muted transition-colors hover:bg-sidebar-hover hover:text-text-primary"
           title="Settings"
         >
           <HugeiconsIcon icon={Settings01Icon} size={16} />
           <span className="text-xs">Settings</span>
-        </button>
+        </motion.button>
+        <motion.button
+          whileTap={{ scale: 0.9 }}
+          whileHover={{ scale: 1.1 }}
+          onClick={toggleTheme}
+          className="rounded-lg px-2 py-1.5 text-text-muted transition-colors hover:bg-sidebar-hover hover:text-text-primary"
+          title={theme === "light" ? "Dark mode" : "Light mode"}
+        >
+          <HugeiconsIcon icon={theme === "light" ? Moon02Icon : Sun01Icon} size={16} />
+        </motion.button>
       </div>
     </div>
   );

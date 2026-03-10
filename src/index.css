@@ -11,23 +11,23 @@
   --color-accent: #6366f1;
   --color-accent-hover: #4f46e5;
 
-  /* Surface */
-  --color-surface-primary: #f8f9fc;
-  --color-surface-secondary: #ffffff;
-  --color-surface-tertiary: #f1f3f5;
+  /* Surface — light mode defaults */
+  --color-surface-primary: #f5f5f7;
+  --color-surface-secondary: #eeeef1;
+  --color-surface-tertiary: #e5e5ea;
 
   /* Text */
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
+  --color-text-primary: #1d1d1f;
+  --color-text-secondary: #52525b;
+  --color-text-muted: #8e8e93;
 
   /* Sidebar */
-  --color-sidebar-bg: rgba(255, 255, 255, 0.6);
+  --color-sidebar-bg: rgba(245, 245, 247, 0.72);
   --color-sidebar-hover: rgba(0, 0, 0, 0.04);
   --color-sidebar-active: rgba(99, 102, 241, 0.1);
 
   /* Fonts */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
 
   /* Border radius */
@@ -66,31 +66,42 @@ html, body, #root {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.011em;
+  line-height: 1.5;
 }
 
 body {
   color: var(--color-text-primary);
-  background: linear-gradient(135deg, #ede9fe 0%, #e0e7ff 25%, #f0f9ff 50%, #ede9fe 75%, #e0e7ff 100%);
+  background: var(--app-bg);
   background-attachment: fixed;
+  --app-bg: linear-gradient(145deg, #e8e6f0 0%, #dfe3ed 30%, #e8ecf4 60%, #e4e0ed 100%);
 }
 
-/* Dark mode — requires explicit .dark class */
-.dark {
-  color: #e2e8f0;
-  background: linear-gradient(135deg, #0c0a1a 0%, #0f172a 25%, #0c1220 50%, #0f0d24 75%, #0f172a 100%);
+/*
+ * Dark mode overrides.
+ * IMPORTANT: these must use !important to beat @theme layer specificity,
+ * since Tailwind v4 @theme compiles to @layer which loses to unlayered CSS
+ * only for the same selector specificity. We need higher specificity here.
+ */
+html.dark body {
+  --app-bg: linear-gradient(145deg, #111118 0%, #141420 30%, #0f1219 60%, #13111d 100%);
+  background: var(--app-bg);
   background-attachment: fixed;
+  color: #d4d4d8;
+}
 
-  --color-surface-primary: rgba(15, 23, 42, 0.5);
-  --color-surface-secondary: rgba(30, 41, 59, 0.5);
-  --color-surface-tertiary: #334155;
-  --color-text-primary: #e2e8f0;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
-  --color-sidebar-bg: rgba(20, 20, 30, 0.6);
-  --color-sidebar-hover: rgba(255, 255, 255, 0.04);
-  --color-sidebar-active: rgba(99, 102, 241, 0.15);
-  --color-glass-light: rgba(20, 20, 30, 0.6);
-  --color-glass-border-light: rgba(255, 255, 255, 0.08);
+html.dark {
+  --color-surface-primary: #1a1a24 !important;
+  --color-surface-secondary: #22222e !important;
+  --color-surface-tertiary: #2e2e3e !important;
+  --color-text-primary: #d4d4d8 !important;
+  --color-text-secondary: #a1a1aa !important;
+  --color-text-muted: #71717a !important;
+  --color-sidebar-bg: rgba(18, 18, 26, 0.85) !important;
+  --color-sidebar-hover: rgba(255, 255, 255, 0.06) !important;
+  --color-sidebar-active: rgba(99, 102, 241, 0.18) !important;
+  --color-glass-light: rgba(20, 20, 30, 0.6) !important;
+  --color-glass-border-light: rgba(255, 255, 255, 0.06) !important;
 }
 
 /* Scrollbar styling */
@@ -103,17 +114,17 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.1);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.18);
 }
 
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
 }
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
