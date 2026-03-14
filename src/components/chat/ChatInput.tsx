@@ -1,5 +1,12 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { SentIcon, ArrowDown01Icon, Add01Icon } from "@hugeicons/core-free-icons";
+import {
+  SentIcon,
+  ArrowDown01Icon,
+  Add01Icon,
+  ViewOffIcon,
+  ViewIcon,
+  StopIcon,
+} from "@hugeicons/core-free-icons";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -7,6 +14,7 @@ import { useAgentConfigStore } from "../../stores/agentConfigStore";
 
 interface ChatInputProps {
   onSend: (message: string) => void;
+  onCancel?: () => void;
   disabled?: boolean;
   harness: string;
   model: string;
@@ -44,6 +52,9 @@ function InlinePill({
   iconUrl,
   showIcon,
   searchable,
+  archivedItems,
+  onArchive,
+  onUnarchive,
 }: {
   value: string;
   options: { label: string; iconUrl?: string; disabled?: boolean }[];
@@ -51,17 +62,36 @@ function InlinePill({
   iconUrl?: string;
   showIcon?: boolean;
   searchable?: boolean;
+  archivedItems?: Set<string>;
+  onArchive?: (label: string) => void;
+  onUnarchive?: (label: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const showSearch = searchable && options.length > 8;
+  const hasArchiveSupport = archivedItems && onArchive && onUnarchive;
 
-  const filtered = useMemo(() => {
-    if (!search) return options;
+  const { filteredVisible, filteredArchived } = useMemo(() => {
+    const vis: typeof options = [];
+    const arc: typeof options = [];
+
+    for (const opt of options) {
+      if (hasArchiveSupport && archivedItems.has(opt.label)) {
+        arc.push(opt);
+      } else {
+        vis.push(opt);
+      }
+    }
+
+    if (!search) return { filteredVisible: vis, filteredArchived: arc };
+
     const lower = search.toLowerCase();
-    return options.filter((opt) => opt.label.toLowerCase().includes(lower));
-  }, [options, search]);
+    return {
+      filteredVisible: vis.filter((o) => o.label.toLowerCase().includes(lower)),
+      filteredArchived: arc.filter((o) => o.label.toLowerCase().includes(lower)),
+    };
+  }, [options, search, archivedItems, hasArchiveSupport]);
 
   const handleClose = useCallback(() => {
     setOpen(false);
@@ -70,10 +100,61 @@ function InlinePill({
 
   useEffect(() => {
     if (open && showSearch) {
-      // Focus search input when dropdown opens
       requestAnimationFrame(() => searchRef.current?.focus());
     }
   }, [open, showSearch]);
+
+  const allFiltered = [...filteredVisible, ...filteredArchived];
+
+  const renderItem = (opt: (typeof options)[0], isArchived: boolean) => (
+    <div
+      key={opt.label}
+      className={`group flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors ${
+        opt.disabled
+          ? "cursor-not-allowed opacity-40"
+          : "hover:bg-sidebar-hover"
+      } ${isArchived ? "opacity-50" : ""} ${
+        opt.label === value
+          ? "font-medium text-accent"
+          : "text-text-secondary"
+      }`}
+    >
+      <button
+        className="flex min-w-0 flex-1 items-center gap-2"
+        onClick={() => {
+          if (opt.disabled) return;
+          onChange(opt.label);
+          handleClose();
+        }}
+      >
+        {opt.iconUrl && <HarnessIcon iconUrl={opt.iconUrl} name={opt.label} />}
+        <span className="truncate">{opt.label}</span>
+        {opt.disabled && (
+          <span className="ml-auto shrink-0 text-[10px] text-text-muted">not found</span>
+        )}
+      </button>
+      {hasArchiveSupport && !opt.disabled && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            if (isArchived) {
+              onUnarchive(opt.label);
+            } else {
+              onArchive(opt.label);
+            }
+          }}
+          className="shrink-0 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10"
+          title={isArchived ? "Show model" : "Hide model"}
+        >
+          <HugeiconsIcon
+            icon={isArchived ? ViewIcon : ViewOffIcon}
+            size={12}
+            className="text-text-muted"
+          />
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="relative">
@@ -99,7 +180,7 @@ function InlinePill({
               className="absolute bottom-full left-0 z-20 mb-1.5 min-w-[180px] max-h-[280px] flex flex-col overflow-hidden rounded-lg border border-black/10 bg-surface-secondary shadow-md dark:border-white/10"
             >
               {showSearch && (
-                <div className="sticky top-0 border-b border-black/5 bg-surface-secondary px-2 py-1.5 dark:border-white/5">
+                <div className="shrink-0 border-b border-black/5 bg-surface-secondary px-2 py-1.5 dark:border-white/5">
                   <input
                     ref={searchRef}
                     type="text"
@@ -109,8 +190,8 @@ function InlinePill({
                     className="w-full bg-transparent text-xs text-text-primary outline-none placeholder:text-text-muted"
                     onKeyDown={(e) => {
                       if (e.key === "Escape") handleClose();
-                      if (e.key === "Enter" && filtered.length === 1) {
-                        onChange(filtered[0].label);
+                      if (e.key === "Enter" && allFiltered.length === 1) {
+                        onChange(allFiltered[0].label);
                         handleClose();
                       }
                     }}
@@ -118,34 +199,22 @@ function InlinePill({
                 </div>
               )}
               <div className="overflow-x-hidden overflow-y-auto py-1">
-                {filtered.length === 0 ? (
+                {allFiltered.length === 0 ? (
                   <div className="px-3 py-2 text-xs text-text-muted">No matches</div>
                 ) : (
-                  filtered.map((opt) => (
-                    <button
-                      key={opt.label}
-                      onClick={() => {
-                        if (opt.disabled) return;
-                        onChange(opt.label);
-                        handleClose();
-                      }}
-                      className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors ${
-                        opt.disabled
-                          ? "cursor-not-allowed opacity-40"
-                          : "hover:bg-sidebar-hover"
-                      } ${
-                        opt.label === value
-                          ? "font-medium text-accent"
-                          : "text-text-secondary"
-                      }`}
-                    >
-                      {opt.iconUrl && <HarnessIcon iconUrl={opt.iconUrl} name={opt.label} />}
-                      {opt.label}
-                      {opt.disabled && (
-                        <span className="ml-auto text-[10px] text-text-muted">not found</span>
-                      )}
-                    </button>
-                  ))
+                  <>
+                    {filteredVisible.map((opt) => renderItem(opt, false))}
+                    {filteredArchived.length > 0 && (
+                      <>
+                        <div className="mx-2 my-1 flex items-center gap-2 border-t border-black/5 pt-1.5 dark:border-white/5">
+                          <span className="text-[10px] font-medium uppercase tracking-wider text-text-muted">
+                            Hidden
+                          </span>
+                        </div>
+                        {filteredArchived.map((opt) => renderItem(opt, true))}
+                      </>
+                    )}
+                  </>
                 )}
               </div>
             </motion.div>
@@ -158,6 +227,7 @@ function InlinePill({
 
 export function ChatInput({
   onSend,
+  onCancel,
   disabled,
   harness,
   model,
@@ -170,10 +240,23 @@ export function ChatInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const availableHarnesses = useAgentConfigStore((s) => s.availableHarnesses);
+  const archivedModels = useAgentConfigStore((s) => s.archivedModels);
+  const archiveModel = useAgentConfigStore((s) => s.archiveModel);
+  const unarchiveModel = useAgentConfigStore((s) => s.unarchiveModel);
   const harnessInfo = availableHarnesses.find((h) => h.harness_name === harness);
 
   const models = harnessInfo?.models || [];
   const modes = harnessInfo?.modes || ["Build", "Plan"];
+
+  // Build a Set of archived model labels for the current harness
+  const archivedModelLabels = useMemo(() => {
+    const set = new Set<string>();
+    for (const key of archivedModels) {
+      const [h, ...rest] = key.split(":");
+      if (h === harness) set.add(rest.join(":"));
+    }
+    return set;
+  }, [archivedModels, harness]);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -256,6 +339,9 @@ export function ChatInput({
               options={models.map((m) => ({ label: m }))}
               onChange={onModelChange}
               searchable
+              archivedItems={archivedModelLabels}
+              onArchive={(label) => archiveModel(harness, label)}
+              onUnarchive={(label) => unarchiveModel(harness, label)}
             />
             <InlinePill
               value={mode}
@@ -263,15 +349,26 @@ export function ChatInput({
               onChange={onModeChange}
             />
           </div>
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            whileHover={{ scale: 1.05 }}
-            onClick={handleSend}
-            disabled={!input.trim() || disabled}
-            className="flex-shrink-0 rounded-lg bg-accent p-2 text-white shadow-sm transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-accent"
-          >
-            <HugeiconsIcon icon={SentIcon} size={16} />
-          </motion.button>
+          {disabled && onCancel ? (
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              whileHover={{ scale: 1.05 }}
+              onClick={onCancel}
+              className="flex-shrink-0 rounded-lg bg-red-500 p-2 text-white shadow-sm transition-colors hover:bg-red-600"
+            >
+              <HugeiconsIcon icon={StopIcon} size={16} />
+            </motion.button>
+          ) : (
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              whileHover={{ scale: 1.05 }}
+              onClick={handleSend}
+              disabled={!input.trim() || disabled}
+              className="flex-shrink-0 rounded-lg bg-accent p-2 text-white shadow-sm transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-accent"
+            >
+              <HugeiconsIcon icon={SentIcon} size={16} />
+            </motion.button>
+          )}
         </div>
       </motion.div>
       <p className="mt-1.5 text-center text-[11px] text-text-muted">

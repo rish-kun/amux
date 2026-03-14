@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import type { DetectedAgent } from "../lib/acp";
+import { getDb } from "../lib/db";
 
 export interface AgentHarnessInfo {
   harness_name: string;
@@ -8,6 +9,7 @@ export interface AgentHarnessInfo {
   binary_path: string;
   is_available: boolean;
   icon_url: string;
+  shell_name: string;
   acp_args: string[];
   models_command: string[] | null;
   models: string[];
@@ -24,12 +26,21 @@ interface AgentConfigState {
   selectedMode: string;
   availableHarnesses: AgentHarnessInfo[];
   loading: boolean;
+  archivedModels: Set<string>; // "harness:model" keys
 
   setHarness: (harness: string) => void;
   setModel: (model: string) => void;
   setMode: (mode: string) => void;
   loadAvailableAgents: () => Promise<void>;
   discoverModels: (harnessName: string) => Promise<void>;
+  loadArchivedModels: () => Promise<void>;
+  archiveModel: (harnessName: string, modelId: string) => Promise<void>;
+  unarchiveModel: (harnessName: string, modelId: string) => Promise<void>;
+  isModelArchived: (harnessName: string, modelId: string) => boolean;
+}
+
+function archiveKey(harness: string, model: string): string {
+  return `${harness}:${model}`;
 }
 
 export const useAgentConfigStore = create<AgentConfigState>((set, get) => ({
@@ -38,6 +49,7 @@ export const useAgentConfigStore = create<AgentConfigState>((set, get) => ({
   selectedMode: "Build",
   availableHarnesses: [],
   loading: false,
+  archivedModels: new Set(),
 
   setHarness: (harness: string) => {
     const state = get();
@@ -47,9 +59,12 @@ export const useAgentConfigStore = create<AgentConfigState>((set, get) => ({
 
     set({ selectedHarness: harness });
 
-    // Auto-select first model of new harness
+    // Auto-select first non-archived model of new harness
     if (harnessInfo && harnessInfo.models.length > 0) {
-      set({ selectedModel: harnessInfo.models[0] });
+      const firstVisible = harnessInfo.models.find(
+        (m) => !get().isModelArchived(harness, m),
+      );
+      set({ selectedModel: firstVisible || harnessInfo.models[0] });
     }
 
     // Auto-select first mode
@@ -137,7 +152,6 @@ export const useAgentConfigStore = create<AgentConfigState>((set, get) => ({
     });
 
     try {
-      // models_command is [binary, ...args] — use binary_path for the binary
       const args = harness.models_command.slice(1);
       const models = await invoke<string[]>("discover_agent_models", {
         binaryPath: harness.binary_path,
@@ -159,7 +173,6 @@ export const useAgentConfigStore = create<AgentConfigState>((set, get) => ({
         const newState: Partial<AgentConfigState> = {
           availableHarnesses: updated,
         };
-        // Update selected model if we're still on this harness
         if (
           s.selectedHarness === harnessName &&
           models.length > 0 &&
@@ -180,5 +193,76 @@ export const useAgentConfigStore = create<AgentConfigState>((set, get) => ({
         ),
       }));
     }
+  },
+
+  loadArchivedModels: async () => {
+    try {
+      const db = await getDb();
+      const rows = await db.select<{ harness_name: string; model_id: string }[]>(
+        "SELECT harness_name, model_id FROM archived_models",
+      );
+      const archived = new Set(
+        rows.map((r) => archiveKey(r.harness_name, r.model_id)),
+      );
+      set({ archivedModels: archived });
+    } catch (err) {
+      console.error("Failed to load archived models:", err);
+    }
+  },
+
+  archiveModel: async (harnessName: string, modelId: string) => {
+    const key = archiveKey(harnessName, modelId);
+    const state = get();
+    if (state.archivedModels.has(key)) return;
+
+    try {
+      const db = await getDb();
+      await db.execute(
+        "INSERT OR IGNORE INTO archived_models (harness_name, model_id) VALUES (?, ?)",
+        [harnessName, modelId],
+      );
+      set({ archivedModels: new Set([...state.archivedModels, key]) });
+
+      // If the archived model was selected, switch to first non-archived
+      if (state.selectedModel === modelId && state.selectedHarness === harnessName) {
+        const harness = state.availableHarnesses.find(
+          (h) => h.harness_name === harnessName,
+        );
+        if (harness) {
+          const updatedArchived = new Set([...state.archivedModels, key]);
+          const firstVisible = harness.models.find(
+            (m) => !updatedArchived.has(archiveKey(harnessName, m)),
+          );
+          if (firstVisible) {
+            set({ selectedModel: firstVisible });
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Failed to archive model:", err);
+    }
+  },
+
+  unarchiveModel: async (harnessName: string, modelId: string) => {
+    const key = archiveKey(harnessName, modelId);
+    const state = get();
+    if (!state.archivedModels.has(key)) return;
+
+    try {
+      const db = await getDb();
+      await db.execute(
+        "DELETE FROM archived_models WHERE harness_name = ? AND model_id = ?",
+        [harnessName, modelId],
+      );
+      const next = new Set(state.archivedModels);
+      next.delete(key);
+      set({ archivedModels: next });
+    } catch (err) {
+      console.error("Failed to unarchive model:", err);
+    }
+  },
+
+  isModelArchived: (harnessName: string, modelId: string) => {
+    return get().archivedModels.has(archiveKey(harnessName, modelId));
   },
 }));

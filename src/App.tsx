@@ -9,18 +9,28 @@ import { useProjectStore } from "./stores/projectStore";
 import { useSessionStore } from "./stores/sessionStore";
 import { useMessageStore } from "./stores/messageStore";
 import { useAgentConfigStore } from "./stores/agentConfigStore";
+import { acpClient } from "./lib/acp";
 
 function App() {
   const { projects, activeProject, loading, loadProjects } = useProjectStore();
   const { activeSession, loadSessions } = useSessionStore();
   const { loadMessages, clearMessages } = useMessageStore();
   const loadAvailableAgents = useAgentConfigStore((s) => s.loadAvailableAgents);
+  const loadArchivedModels = useAgentConfigStore((s) => s.loadArchivedModels);
 
   // Load projects and detect agents on mount
   useEffect(() => {
     loadProjects();
     loadAvailableAgents();
-  }, [loadProjects, loadAvailableAgents]);
+    loadArchivedModels();
+
+    // Kill all agent processes when the app closes
+    const cleanup = () => {
+      acpClient.stopAll();
+    };
+    window.addEventListener("beforeunload", cleanup);
+    return () => window.removeEventListener("beforeunload", cleanup);
+  }, [loadProjects, loadAvailableAgents, loadArchivedModels]);
 
   // Load sessions when active project changes
   useEffect(() => {

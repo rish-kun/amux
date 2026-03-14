@@ -6,7 +6,7 @@ interface MessageState {
   messages: Message[];
   loading: boolean;
   isAgentTyping: boolean;
-  agentState: "idle" | "thinking" | "exploring" | "working";
+  agentState: "idle" | "thinking" | "exploring" | "working" | "starting";
   currentSessionId: string | null;
   streamingSessionId: string | null;
 
@@ -50,7 +50,8 @@ interface MessageState {
     model?: string
   ) => Message;
   setAgentTyping: (typing: boolean, sessionId?: string) => void;
-  setAgentState: (state: "idle" | "thinking" | "exploring" | "working", sessionId?: string) => void;
+  setAgentState: (state: "idle" | "thinking" | "exploring" | "working" | "starting", sessionId?: string) => void;
+  persistStreamingMessage: (messageId: string) => Promise<void>;
   setStreamingSessionId: (sessionId: string | null) => void;
   startStreaming: (sessionId: string) => void;
   stopStreaming: () => void;
@@ -361,6 +362,27 @@ addSystemMessage: async (sessionId, content) => {
     });
   },
 
+  persistStreamingMessage: async (messageId: string) => {
+    const message = get().messages.find((m) => m.id === messageId);
+    if (!message || !message.content) return;
+
+    const db = await getDb();
+    await db.execute(
+      "INSERT OR REPLACE INTO messages (id, session_id, role, content, message_type, agent_harness, model, metadata, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+      [
+        message.id,
+        message.session_id,
+        message.role,
+        message.content,
+        message.message_type,
+        message.agent_harness,
+        message.model,
+        message.metadata,
+        message.created_at,
+      ],
+    );
+  },
+
   setAgentTyping: (typing: boolean, sessionId?: string) => {
     const { streamingSessionId } = get();
     if (sessionId === undefined || sessionId === streamingSessionId) {
@@ -368,7 +390,7 @@ addSystemMessage: async (sessionId, content) => {
     }
   },
 
-  setAgentState: (state: "idle" | "thinking" | "exploring" | "working", sessionId?: string) => {
+  setAgentState: (state: "idle" | "thinking" | "exploring" | "working" | "starting", sessionId?: string) => {
     const { streamingSessionId } = get();
     if (sessionId === undefined || sessionId === streamingSessionId) {
       set({ agentState: state });

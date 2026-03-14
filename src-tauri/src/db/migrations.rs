@@ -100,5 +100,16 @@ pub fn get_migrations() -> Vec<Migration> {
             sql: "ALTER TABLE messages ADD COLUMN message_type TEXT NOT NULL DEFAULT 'text';",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 9,
+            description: "create_archived_models_table",
+            sql: "CREATE TABLE IF NOT EXISTS archived_models (
+                harness_name TEXT NOT NULL,
+                model_id TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                PRIMARY KEY (harness_name, model_id)
+            );",
+            kind: MigrationKind::Up,
+        },
     ]
 }

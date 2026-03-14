@@ -1,8 +1,9 @@
 interface TypingIndicatorProps {
-  state?: "thinking" | "exploring" | "working";
+  state?: "thinking" | "exploring" | "working" | "starting";
 }
 
-const stateLabels: Record<"thinking" | "exploring" | "working", string> = {
+const stateLabels: Record<"thinking" | "exploring" | "working" | "starting", string> = {
+  starting: "Starting agent...",
   thinking: "Thinking...",
   exploring: "Exploring...",
   working: "Working...",

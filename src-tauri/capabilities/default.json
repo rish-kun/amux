@@ -14,7 +14,8 @@
         { "name": "codex", "cmd": "codex", "args": true, "sidecar": false },
         { "name": "aider", "cmd": "aider", "args": true, "sidecar": false },
         { "name": "goose", "cmd": "goose", "args": true, "sidecar": false },
-        { "name": "opencode", "cmd": "opencode", "args": true, "sidecar": false }
+        { "name": "opencode", "cmd": "opencode", "args": true, "sidecar": false },
+        { "name": "npx", "cmd": "npx", "args": true, "sidecar": false }
       ]
     },
     {
@@ -24,7 +25,8 @@
         { "name": "codex", "cmd": "codex", "args": true, "sidecar": false },
         { "name": "aider", "cmd": "aider", "args": true, "sidecar": false },
         { "name": "goose", "cmd": "goose", "args": true, "sidecar": false },
-        { "name": "opencode", "cmd": "opencode", "args": true, "sidecar": false }
+        { "name": "opencode", "cmd": "opencode", "args": true, "sidecar": false },
+        { "name": "npx", "cmd": "npx", "args": true, "sidecar": false }
       ]
     },
     "shell:allow-open",

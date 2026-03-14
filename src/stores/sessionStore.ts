@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { getDb, generateId, nowISO } from "../lib/db";
 import type { Session } from "../lib/types";
+import { acpClient } from "../lib/acp";
 
 interface SessionState {
   sessions: Session[];
@@ -75,6 +76,8 @@ export const useSessionStore = create<SessionState>((set) => ({
   },
 
   deleteSession: async (id: string) => {
+    // Kill agent process if running for this session
+    await acpClient.stopAgent(id);
     const db = await getDb();
     await db.execute("DELETE FROM sessions WHERE id = $1", [id]);
     set((state) => {

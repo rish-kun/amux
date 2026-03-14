@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { motion } from "motion/react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Copy01Icon, Tick01Icon } from "@hugeicons/core-free-icons";
 import type { Message } from "../../lib/types";
 import type { ActionLogMetadata, ChecklistMetadata } from "../../lib/types";
 import { CodeBlock } from "./CodeBlock";
@@ -103,9 +106,16 @@ const markdownComponents: Components = {
 };
 
 export function MessageBubble({ message, index: _index }: MessageBubbleProps) {
+  const [copied, setCopied] = useState(false);
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
   const messageType = message.message_type ?? "text";
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(message.content);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
 
   if (messageType === "action_log") {
     let metadata: ActionLogMetadata | null = null;
@@ -142,8 +152,17 @@ export function MessageBubble({ message, index: _index }: MessageBubbleProps) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: "easeOut" }}
-      className={`mb-4 ${isUser ? "flex justify-end" : "flex justify-start"}`}
+      className={`group mb-4 ${isUser ? "flex justify-end" : "flex justify-start"}`}
     >
+      {isUser && (
+        <button
+          onClick={handleCopy}
+          className="mr-1.5 flex-shrink-0 self-center rounded-md p-1 text-text-muted opacity-0 transition-opacity hover:bg-black/5 group-hover:opacity-100 dark:hover:bg-white/10"
+          title="Copy message"
+        >
+          <HugeiconsIcon icon={copied ? Tick01Icon : Copy01Icon} size={14} />
+        </button>
+      )}
       <div
         className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm ${
           isUser
