@@ -8,16 +8,19 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { useProjectStore } from "./stores/projectStore";
 import { useSessionStore } from "./stores/sessionStore";
 import { useMessageStore } from "./stores/messageStore";
+import { useAgentConfigStore } from "./stores/agentConfigStore";
 
 function App() {
   const { projects, activeProject, loading, loadProjects } = useProjectStore();
   const { activeSession, loadSessions } = useSessionStore();
   const { loadMessages, clearMessages } = useMessageStore();
+  const loadAvailableAgents = useAgentConfigStore((s) => s.loadAvailableAgents);
 
-  // Load projects on mount
+  // Load projects and detect agents on mount
   useEffect(() => {
     loadProjects();
-  }, [loadProjects]);
+    loadAvailableAgents();
+  }, [loadProjects, loadAvailableAgents]);
 
   // Load sessions when active project changes
   useEffect(() => {

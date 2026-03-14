@@ -1,30 +1,9 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SentIcon, ArrowDown01Icon, Add01Icon } from "@hugeicons/core-free-icons";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { open } from "@tauri-apps/plugin-dialog";
-
-// Hardcoded for now — will be populated dynamically from agent detection in Phase 4
-// iconUrl would be provided by the backend, which queries them from a web url in json format
-const HARNESSES = [
-  { id: "claude-code", name: "Claude Code", iconUrl: "https://cdn.simpleicons.org/anthropic" },
-  { id: "codex-cli", name: "Codex CLI", iconUrl: "https://cdn.simpleicons.org/openai" },
-  { id: "copilot-cli", name: "Copilot CLI", iconUrl: "https://cdn.simpleicons.org/githubcopilot" },
-  { id: "opencode", name: "OpenCode", iconUrl: "https://cdn.simpleicons.org/opensourceinitiative" },
-  { id: "goose", name: "Goose", iconUrl: "https://cdn.simpleicons.org/goland" },
-  { id: "aider", name: "Aider", iconUrl: "https://cdn.simpleicons.org/aider" },
-];
-
-const MODELS: Record<string, string[]> = {
-  "claude-code": ["claude-sonnet-4-6", "claude-opus-4-6", "claude-haiku-4-5"],
-  "codex-cli": ["gpt-4.1", "gpt-4.1-mini", "o3", "o4-mini"],
-  "copilot-cli": ["gpt-4.1"],
-  "opencode": ["claude-sonnet-4-6", "gpt-4.1"],
-  "goose": ["claude-sonnet-4-6", "gpt-4.1"],
-  "aider": ["claude-sonnet-4-6", "gpt-4.1", "deepseek-chat"],
-};
-
-const MODES = ["Build", "Plan"];
+import { useAgentConfigStore } from "../../stores/agentConfigStore";
 
 interface ChatInputProps {
   onSend: (message: string) => void;
@@ -64,14 +43,37 @@ function InlinePill({
   onChange,
   iconUrl,
   showIcon,
+  searchable,
 }: {
   value: string;
-  options: { label: string; iconUrl?: string }[];
+  options: { label: string; iconUrl?: string; disabled?: boolean }[];
   onChange: (v: string) => void;
   iconUrl?: string;
   showIcon?: boolean;
+  searchable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const showSearch = searchable && options.length > 8;
+
+  const filtered = useMemo(() => {
+    if (!search) return options;
+    const lower = search.toLowerCase();
+    return options.filter((opt) => opt.label.toLowerCase().includes(lower));
+  }, [options, search]);
+
+  const handleClose = useCallback(() => {
+    setOpen(false);
+    setSearch("");
+  }, []);
+
+  useEffect(() => {
+    if (open && showSearch) {
+      // Focus search input when dropdown opens
+      requestAnimationFrame(() => searchRef.current?.focus());
+    }
+  }, [open, showSearch]);
 
   return (
     <div className="relative">
@@ -88,33 +90,64 @@ function InlinePill({
       <AnimatePresence>
         {open && (
           <>
-            <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+            <div className="fixed inset-0 z-10" onClick={handleClose} />
             <motion.div
               initial={{ opacity: 0, y: 4, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.96 }}
               transition={{ duration: 0.15, ease: "easeOut" }}
-              className="absolute bottom-full left-0 z-20 mb-1.5 min-w-[180px] overflow-hidden rounded-lg border border-black/10 bg-surface-secondary py-1 shadow-md dark:border-white/10"
+              className="absolute bottom-full left-0 z-20 mb-1.5 min-w-[180px] max-h-[280px] flex flex-col overflow-hidden rounded-lg border border-black/10 bg-surface-secondary shadow-md dark:border-white/10"
             >
-              {options.map((opt) => (
-                <motion.button
-                  key={opt.label}
-                  whileHover={{ x: 2 }}
-                  transition={{ duration: 0.1 }}
-                  onClick={() => {
-                    onChange(opt.label);
-                    setOpen(false);
-                  }}
-                  className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-sidebar-hover ${
-                    opt.label === value
-                      ? "font-medium text-accent"
-                      : "text-text-secondary"
-                  }`}
-                >
-                  {opt.iconUrl && <HarnessIcon iconUrl={opt.iconUrl} name={opt.label} />}
-                  {opt.label}
-                </motion.button>
-              ))}
+              {showSearch && (
+                <div className="sticky top-0 border-b border-black/5 bg-surface-secondary px-2 py-1.5 dark:border-white/5">
+                  <input
+                    ref={searchRef}
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search..."
+                    className="w-full bg-transparent text-xs text-text-primary outline-none placeholder:text-text-muted"
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") handleClose();
+                      if (e.key === "Enter" && filtered.length === 1) {
+                        onChange(filtered[0].label);
+                        handleClose();
+                      }
+                    }}
+                  />
+                </div>
+              )}
+              <div className="overflow-x-hidden overflow-y-auto py-1">
+                {filtered.length === 0 ? (
+                  <div className="px-3 py-2 text-xs text-text-muted">No matches</div>
+                ) : (
+                  filtered.map((opt) => (
+                    <button
+                      key={opt.label}
+                      onClick={() => {
+                        if (opt.disabled) return;
+                        onChange(opt.label);
+                        handleClose();
+                      }}
+                      className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors ${
+                        opt.disabled
+                          ? "cursor-not-allowed opacity-40"
+                          : "hover:bg-sidebar-hover"
+                      } ${
+                        opt.label === value
+                          ? "font-medium text-accent"
+                          : "text-text-secondary"
+                      }`}
+                    >
+                      {opt.iconUrl && <HarnessIcon iconUrl={opt.iconUrl} name={opt.label} />}
+                      {opt.label}
+                      {opt.disabled && (
+                        <span className="ml-auto text-[10px] text-text-muted">not found</span>
+                      )}
+                    </button>
+                  ))
+                )}
+              </div>
             </motion.div>
           </>
         )}
@@ -136,8 +169,11 @@ export function ChatInput({
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const harnessObj = HARNESSES.find((h) => h.id === harness);
-  const availableModels = MODELS[harness] || [];
+  const availableHarnesses = useAgentConfigStore((s) => s.availableHarnesses);
+  const harnessInfo = availableHarnesses.find((h) => h.harness_name === harness);
+
+  const models = harnessInfo?.models || [];
+  const modes = harnessInfo?.modes || ["Build", "Plan"];
 
   // Auto-resize textarea
   useEffect(() => {
@@ -200,27 +236,30 @@ export function ChatInput({
               <HugeiconsIcon icon={Add01Icon} size={12} />
             </motion.button>
             <InlinePill
-              value={harnessObj?.name || harness}
-              options={HARNESSES.map((h) => ({ label: h.name, iconUrl: h.iconUrl }))}
+              value={harnessInfo?.display_name || harness}
+              options={availableHarnesses.map((h) => ({
+                label: h.display_name,
+                iconUrl: h.icon_url,
+                disabled: !h.is_available,
+              }))}
               onChange={(name) => {
-                const h = HARNESSES.find((x) => x.name === name);
-                if (h) {
-                  onHarnessChange(h.id);
-                  const models = MODELS[h.id] || [];
-                  if (models.length > 0) onModelChange(models[0]);
+                const h = availableHarnesses.find((x) => x.display_name === name);
+                if (h && h.is_available) {
+                  onHarnessChange(h.harness_name);
                 }
               }}
-              iconUrl={harnessObj?.iconUrl}
+              iconUrl={harnessInfo?.icon_url}
               showIcon
             />
             <InlinePill
               value={model}
-              options={availableModels.map((m) => ({ label: m }))}
+              options={models.map((m) => ({ label: m }))}
               onChange={onModelChange}
+              searchable
             />
             <InlinePill
               value={mode}
-              options={MODES.map((m) => ({ label: m }))}
+              options={modes.map((m) => ({ label: m }))}
               onChange={onModeChange}
             />
           </div>

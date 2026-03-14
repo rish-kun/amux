@@ -18,7 +18,11 @@ pub fn run() {
                 .add_migrations("sqlite:cloudcode.db", get_migrations())
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![commands::greet::greet])
+        .invoke_handler(tauri::generate_handler![
+            commands::greet::greet,
+            agents::detector::detect_agents,
+            agents::detector::discover_agent_models,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
