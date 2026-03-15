@@ -110,7 +110,7 @@ export async function discoverModelsViaAcp(
     // 1. Initialize handshake
     await sendRequest("initialize", {
       protocolVersion: 1,
-      clientInfo: { name: "CloudCode", version: "0.1.0" },
+      clientInfo: { name: "Amux", version: "0.1.0" },
       clientCapabilities: {},
     });
 

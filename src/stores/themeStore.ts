@@ -10,7 +10,7 @@ interface ThemeStore {
 
 export const useThemeStore = create<ThemeStore>((set, get) => {
   // Read initial theme from localStorage
-  const stored = localStorage.getItem("cloudcode-theme") as Theme | null;
+  const stored = localStorage.getItem("amux-theme") as Theme | null;
   const initial: Theme = stored || "light";
 
   // Apply initial class
@@ -23,7 +23,7 @@ export const useThemeStore = create<ThemeStore>((set, get) => {
   return {
     theme: initial,
     setTheme: (theme) => {
-      localStorage.setItem("cloudcode-theme", theme);
+      localStorage.setItem("amux-theme", theme);
       if (theme === "dark") {
         document.documentElement.classList.add("dark");
       } else {

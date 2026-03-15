@@ -22,7 +22,7 @@ export function NoProjectPage() {
     <div className="flex h-full flex-col items-center justify-center">
       <div className="text-center">
         <div className="mb-4 text-3xl font-bold text-text-primary">
-          CloudCode
+          Amux
         </div>
         <p className="mb-8 text-sm text-text-muted">
           Select a project from the sidebar or add a new one.

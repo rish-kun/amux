@@ -15,7 +15,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_sql::Builder::default()
-                .add_migrations("sqlite:cloudcode.db", get_migrations())
+                .add_migrations("sqlite:amux.db", get_migrations())
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![

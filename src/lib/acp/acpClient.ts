@@ -87,7 +87,7 @@ class AcpClientService {
       // 1. Initialize handshake
       await transport.sendRequest("initialize", {
         protocolVersion: 1,
-        clientInfo: { name: "CloudCode", version: "0.1.0" },
+        clientInfo: { name: "Amux", version: "0.1.0" },
         clientCapabilities: {},
       });
 

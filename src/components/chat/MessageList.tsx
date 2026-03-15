@@ -23,7 +23,7 @@ export function MessageList() {
       <div className="flex flex-1 items-center justify-center">
         <div className="text-center">
         <div className="mb-4 text-4xl font-bold text-text-primary">
-          CloudCode
+          Amux
         </div>
         {activeProject && (
           <p className="mb-2 text-sm text-text-secondary">

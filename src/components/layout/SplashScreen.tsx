@@ -22,7 +22,7 @@ export function SplashScreen() {
     <div className="flex h-screen w-screen flex-col items-center justify-center">
       <div className="animate-fade-in mb-8 flex flex-col items-center">
         <div className="mb-6 text-6xl font-bold tracking-tight text-text-primary">
-          CloudCode
+          Amux
         </div>
         <p className="mb-12 max-w-md text-center text-text-secondary">
           A unified interface for AI coding agents.
