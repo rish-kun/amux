@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme {
+  /* Glass colors */
+  --color-glass-light: rgba(255, 255, 255, 0.6);
+  --color-glass-dark: rgba(20, 20, 30, 0.6);
+  --color-glass-border-light: rgba(255, 255, 255, 0.3);
+  --color-glass-border-dark: rgba(255, 255, 255, 0.08);
+
+  /* Accent */
+  --color-accent: #6366f1;
+  --color-accent-hover: #4f46e5;
+
+  /* Surface — light mode defaults */
+  --color-surface-primary: #f5f5f7;
+  --color-surface-secondary: #eeeef1;
+  --color-surface-tertiary: #e5e5ea;
+
+  /* Text */
+  --color-text-primary: #1d1d1f;
+  --color-text-secondary: #52525b;
+  --color-text-muted: #8e8e93;
+
+  /* Sidebar */
+  --color-sidebar-bg: rgba(245, 245, 247, 0.72);
+  --color-sidebar-hover: rgba(0, 0, 0, 0.04);
+  --color-sidebar-active: rgba(99, 102, 241, 0.1);
+
+  /* Fonts */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+
+  /* Border radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Animations */
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-slide-up: slide-up 200ms ease-out;
+  --animate-slide-in-left: slide-in-left 300ms ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes cascade-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes typewriter-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes checkmark-scale {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+/* Base styles */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.011em;
+  line-height: 1.5;
+}
+
+body {
+  color: var(--color-text-primary);
+  background: var(--app-bg);
+  background-attachment: fixed;
+  --app-bg: linear-gradient(145deg, #e8e6f0 0%, #dfe3ed 30%, #e8ecf4 60%, #e4e0ed 100%);
+}
+
+/*
+ * Dark mode overrides.
+ * IMPORTANT: these must use !important to beat @theme layer specificity,
+ * since Tailwind v4 @theme compiles to @layer which loses to unlayered CSS
+ * only for the same selector specificity. We need higher specificity here.
+ */
+html.dark body {
+  --app-bg: linear-gradient(145deg, #111118 0%, #141420 30%, #0f1219 60%, #13111d 100%);
+  background: var(--app-bg);
+  background-attachment: fixed;
+  color: #d4d4d8;
+}
+
+html.dark {
+  --color-surface-primary: #1a1a24 !important;
+  --color-surface-secondary: #22222e !important;
+  --color-surface-tertiary: #2e2e3e !important;
+  --color-text-primary: #d4d4d8 !important;
+  --color-text-secondary: #a1a1aa !important;
+  --color-text-muted: #71717a !important;
+  --color-sidebar-bg: rgba(18, 18, 26, 0.85) !important;
+  --color-sidebar-hover: rgba(255, 255, 255, 0.06) !important;
+  --color-sidebar-active: rgba(99, 102, 241, 0.18) !important;
+  --color-glass-light: rgba(20, 20, 30, 0.6) !important;
+  --color-glass-border-light: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.18);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.18);
+}

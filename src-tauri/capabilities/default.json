@@ -1,0 +1,42 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the main window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "shell:default",
+    {
+      "identifier": "shell:allow-execute",
+      "allow": [
+        { "name": "claude", "cmd": "claude", "args": true, "sidecar": false },
+        { "name": "codex", "cmd": "codex", "args": true, "sidecar": false },
+        { "name": "aider", "cmd": "aider", "args": true, "sidecar": false },
+        { "name": "goose", "cmd": "goose", "args": true, "sidecar": false },
+        { "name": "opencode", "cmd": "opencode", "args": true, "sidecar": false },
+        { "name": "npx", "cmd": "npx", "args": true, "sidecar": false }
+      ]
+    },
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [
+        { "name": "claude", "cmd": "claude", "args": true, "sidecar": false },
+        { "name": "codex", "cmd": "codex", "args": true, "sidecar": false },
+        { "name": "aider", "cmd": "aider", "args": true, "sidecar": false },
+        { "name": "goose", "cmd": "goose", "args": true, "sidecar": false },
+        { "name": "opencode", "cmd": "opencode", "args": true, "sidecar": false },
+        { "name": "npx", "cmd": "npx", "args": true, "sidecar": false }
+      ]
+    },
+    "shell:allow-open",
+    "shell:allow-stdin-write",
+    "sql:default",
+    "sql:allow-load",
+    "sql:allow-execute",
+    "sql:allow-select",
+    "sql:allow-close",
+    "dialog:default",
+    "dialog:allow-open"
+  ]
+}
